@@ -35,16 +35,17 @@
           ];
           dontConfigure = true;
           buildPhase = ''
-            find Slopcord -name '*.swift' -print0 | xargs -0 swiftc -parse
-            swift-format lint --strict --recursive Slopcord SlopcordKit/Package.swift SlopcordKit/Sources SlopcordKit/Tests
+            find Slopcord SlopcordWatch -name '*.swift' -print0 | xargs -0 swiftc -parse
+            swift-format lint --strict --recursive Slopcord SlopcordWatch SlopcordKit/Package.swift SlopcordKit/Sources SlopcordKit/Tests
             python3 -c 'import plistlib; d=plistlib.load(open("Slopcord/Info.plist","rb")); assert d["CFBundleURLTypes"][0]["CFBundleURLSchemes"]==["slopcord"]'
+            python3 -c 'import plistlib; d=plistlib.load(open("SlopcordWatch/Info.plist","rb")); assert d["WKCompanionAppBundleIdentifier"]=="net.freifick.slopcord" and d["NSMicrophoneUsageDescription"]'
           '';
           installPhase = "touch $out";
         };
 
         secret-scan = pkgs.runCommand "slopcord-ios-secret-scan" { } ''
           set -eu
-          if ${pkgs.gnugrep}/bin/grep -rnE '(BEGIN [A-Z ]+PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|coreroute)' ${./Slopcord} ${./SlopcordKit}; then
+          if ${pkgs.gnugrep}/bin/grep -rnE '(BEGIN [A-Z ]+PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|coreroute)' ${./Slopcord} ${./SlopcordWatch} ${./SlopcordKit}; then
             echo "Potential secret found"
             exit 1
           fi

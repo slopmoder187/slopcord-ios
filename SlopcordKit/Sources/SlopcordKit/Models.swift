@@ -457,3 +457,9 @@ public struct APIErrorBody: Codable, Sendable {
     public let error: String
     public let message: String
 }
+
+public struct TranscribeResponse: Codable, Sendable, Equatable {
+    public let transcript: String
+    public let sttAvailable: Bool
+    public let engine: String
+}

@@ -1,0 +1,91 @@
+name: iOS & watchOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build iOS, watchOS & test SlopcordKit
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode and SDKs
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Test SlopcordKit on macOS
+        run: swift test --package-path SlopcordKit
+
+      - name: Build iOS app + embedded watchOS companion (Release device)
+        run: >
+          xcodebuild build
+          -project Slopcord.xcodeproj
+          -scheme Slopcord
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build/ios-device
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Apple Watch app (Release device)
+        run: >
+          xcodebuild build
+          -project Slopcord.xcodeproj
+          -scheme SlopcordWatch
+          -configuration Release
+          -destination 'generic/platform=watchOS'
+          -derivedDataPath build/watch-device
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Apple Watch app (watchOS Simulator)
+        run: >
+          xcodebuild build
+          -project Slopcord.xcodeproj
+          -scheme SlopcordWatch
+          -configuration Debug
+          -destination 'generic/platform=watchOS Simulator'
+          -derivedDataPath build/watch-sim
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Build and smoke-launch iOS app in Simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          ios = sorted((r for r in runtimes if "iOS" in r), key=lambda r: [int(p) for p in r.split("iOS-")[1].split("-")])
+          phones = [d for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")]
+          pro = [d for d in phones if d["name"].endswith(" Pro")]
+          print((pro or phones)[-1]["udid"])')
+          echo "Using iOS simulator: $udid"
+          xcodebuild build \
+            -project Slopcord.xcodeproj \
+            -scheme Slopcord \
+            -configuration Debug \
+            -destination "id=$udid" \
+            -derivedDataPath build/ios-sim \
+            CODE_SIGNING_ALLOWED=NO
+          xcrun simctl bootstatus "$udid" -b
+          app_path="build/ios-sim/Build/Products/Debug-iphonesimulator/Slopcord.app"
+          xcrun simctl install "$udid" "$app_path"
+          xcrun simctl launch "$udid" net.freifick.slopcord
+          sleep 4
+          mkdir -p build/screenshots
+          xcrun simctl io "$udid" screenshot build/screenshots/ios-signin.png
+          ls -lh build/screenshots/ios-signin.png
+
+      - name: Upload Simulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-screenshots
+          path: build/screenshots
+          if-no-files-found: ignore

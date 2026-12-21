@@ -117,4 +117,11 @@ final class SlopcordKitTests: XCTestCase {
         XCTAssertEqual(SlopcordFormat.duration(125), "2m 5s")
         XCTAssertEqual(SlopcordFormat.agentName("agy"), "Antigravity")
     }
+
+    func testDecodesVoiceTranscribeResponse() throws {
+        let raw = Data(#"{"transcript":"deploy slopcord","sttAvailable":true,"engine":"local whisper-cli"}"#.utf8)
+        let res = try JSONDecoder().decode(TranscribeResponse.self, from: raw)
+        XCTAssertEqual(res.transcript, "deploy slopcord")
+        XCTAssertTrue(res.sttAvailable)
+    }
 }

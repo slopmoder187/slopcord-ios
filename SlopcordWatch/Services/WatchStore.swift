@@ -1,0 +1,289 @@
+import Foundation
+import Observation
+import SlopcordKit
+import WatchConnectivity
+import WatchKit
+
+@MainActor
+@Observable
+final class WatchStore {
+    var signedIn = false
+    var user: DiscordUser?
+    var serverURL: String = PKCEAuth.defaultServerURL
+    var sessions: [SessionSummary] = []
+    var activeDetail: SessionDetail?
+    var status: StatusResponse?
+    var goalMode = false
+    var busy = false
+    var lastTranscript: String?
+    var statusMessage: String?
+
+    let recorder = VoiceRecorder()
+
+    private let keychain = WatchKeychainStore()
+    private let tokenBox = WatchTokenBox()
+    private var api: SlopcordAPI
+    private var connectivityDelegate: WatchConnectivityReceiver?
+
+    init() {
+        let box = WatchTokenBox()
+        self.tokenBox = box
+        self.api = SlopcordAPI(baseURL: PKCEAuth.defaultServerURL) { box.current }
+    }
+
+    func bootstrap() async {
+        if let saved = keychain.load() {
+            applyCredentials(saved)
+        }
+        if WCSession.isSupported() {
+            let receiver = WatchConnectivityReceiver { [weak self] payload in
+                Task { @MainActor in
+                    await self?.handleWatchContext(payload)
+                }
+            }
+            self.connectivityDelegate = receiver
+            let session = WCSession.default
+            session.delegate = receiver
+            session.activate()
+            let existing = session.receivedApplicationContext
+            if !existing.isEmpty {
+                await handleWatchContext(existing)
+            }
+        }
+        if signedIn {
+            await refreshAll()
+        } else {
+            requestSyncFromPhone()
+        }
+    }
+
+    func requestSyncFromPhone() {
+        guard WCSession.isSupported() else {
+            statusMessage = "WatchConnectivity unavailable"
+            return
+        }
+        let session = WCSession.default
+        guard session.isReachable else {
+            statusMessage = "Open Slopcord on iPhone to sync Discord SSO"
+            return
+        }
+        session.sendMessage(["action": "syncCredentials"]) { [weak self] reply in
+            let data = reply["credentials"] as? Data
+            let signedOut = reply["signedOut"] as? Bool ?? false
+            Task { @MainActor in
+                await self?.applySyncedPayload(data: data, signedOut: signedOut)
+            }
+        } errorHandler: { [weak self] err in
+            Task { @MainActor in
+                self?.statusMessage = err.localizedDescription
+            }
+        }
+    }
+
+    private func handleWatchContext(_ context: [String: Any]) async {
+        let data = context["credentials"] as? Data
+        let signedOut = context["signedOut"] as? Bool ?? false
+        await applySyncedPayload(data: data, signedOut: signedOut)
+    }
+
+    private func applySyncedPayload(data: Data?, signedOut: Bool) async {
+        if signedOut {
+            keychain.clear()
+            tokenBox.current = nil
+            signedIn = false
+            user = nil
+            sessions = []
+            status = nil
+            statusMessage = "Signed out from iPhone"
+            return
+        }
+        guard let data, let creds = try? JSONDecoder().decode(WatchSavedCredentials.self, from: data) else {
+            return
+        }
+        keychain.save(creds)
+        applyCredentials(creds)
+        WKInterfaceDevice.current().play(.success)
+        await refreshAll()
+    }
+
+    private func applyCredentials(_ creds: WatchSavedCredentials) {
+        tokenBox.current = creds.accessToken
+        serverURL = creds.serverURL
+        user = creds.user
+        signedIn = true
+        let box = tokenBox
+        api = SlopcordAPI(baseURL: creds.serverURL) { box.current }
+    }
+
+    func refreshAll() async {
+        guard signedIn else { return }
+        do {
+            async let sess = api.listSessions(limit: 20)
+            async let st = api.getStatus()
+            sessions = try await sess
+            status = try await st
+        } catch {
+            handleError(error)
+        }
+    }
+
+    func loadSession(id: String) async {
+        guard signedIn else { return }
+        do {
+            activeDetail = try await api.getSession(id: id)
+        } catch {
+            handleError(error)
+        }
+    }
+
+    func submitTextPrompt(_ prompt: String, sessionID: String? = nil) async {
+        let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        lastTranscript = trimmed
+        do {
+            if let sessionID {
+                let res = try await api.sendFollowUp(
+                    sessionID: sessionID,
+                    payload: FollowUpRequest(prompt: trimmed)
+                )
+                statusMessage = res.steered == "live" ? "Steered live!" : "Sent"
+                WKInterfaceDevice.current().play(.success)
+                await loadSession(id: sessionID)
+            } else {
+                let res = try await api.createSession(
+                    CreateSessionRequest(prompt: trimmed, goal: goalMode, maxRounds: goalMode ? 5 : nil)
+                )
+                statusMessage = goalMode ? "Goal started: \(res.title)" : "Started: \(res.title)"
+                WKInterfaceDevice.current().play(.success)
+                await refreshAll()
+            }
+        } catch {
+            WKInterfaceDevice.current().play(.failure)
+            handleError(error)
+        }
+    }
+
+    func toggleVoiceRecording(sessionID: String? = nil) async {
+        if recorder.isRecording {
+            guard let audio = recorder.stopRecording(), !audio.isEmpty else {
+                statusMessage = "No audio captured"
+                return
+            }
+            await transcribeAndSend(audioData: audio, sessionID: sessionID)
+        } else {
+            _ = await recorder.startRecording()
+        }
+    }
+
+    private func transcribeAndSend(audioData: Data, sessionID: String?) async {
+        busy = true
+        statusMessage = "Transcribing…"
+        do {
+            let res = try await api.transcribeAudio(data: audioData, contentType: "audio/wav")
+            let text = res.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !res.sttAvailable {
+                busy = false
+                statusMessage = "Whisper STT unavailable — use Dictate"
+                WKInterfaceDevice.current().play(.failure)
+                return
+            }
+            guard !text.isEmpty else {
+                busy = false
+                statusMessage = "Couldn't hear speech"
+                WKInterfaceDevice.current().play(.failure)
+                return
+            }
+            busy = false
+            await submitTextPrompt(text, sessionID: sessionID)
+        } catch {
+            busy = false
+            WKInterfaceDevice.current().play(.failure)
+            handleError(error)
+        }
+    }
+
+    func readAloud(_ text: String) async {
+        let clipped = String(text.prefix(600))
+        guard !clipped.isEmpty else { return }
+        if recorder.isPlaying {
+            recorder.stopPlayback()
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            let mp3 = try await api.synthesizeSpeech(text: clipped)
+            recorder.playAudio(mp3)
+        } catch {
+            handleError(error)
+        }
+    }
+
+    func stopSession(id: String) async {
+        do {
+            _ = try await api.stopSession(id: id)
+            statusMessage = "Stopped"
+            WKInterfaceDevice.current().play(.notification)
+            await loadSession(id: id)
+            await refreshAll()
+        } catch {
+            handleError(error)
+        }
+    }
+
+    private func handleError(_ error: Error) {
+        if let apiErr = error as? SlopcordAPIError, apiErr.isUnauthorized {
+            keychain.clear()
+            tokenBox.current = nil
+            signedIn = false
+            statusMessage = "Session expired — sign in on iPhone"
+            return
+        }
+        statusMessage = error.localizedDescription
+    }
+}
+
+private final class WatchConnectivityReceiver: NSObject, WCSessionDelegate, @unchecked Sendable {
+    let onContext: ([String: Any]) -> Void
+
+    init(onContext: @escaping ([String: Any]) -> Void) {
+        self.onContext = onContext
+    }
+
+    func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        if activationState == .activated {
+            let ctx = session.receivedApplicationContext
+            if !ctx.isEmpty {
+                onContext(ctx)
+            }
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        onContext(applicationContext)
+    }
+}
+
+private final class WatchTokenBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: String?
+
+    var current: String? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return storage
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            storage = newValue
+        }
+    }
+}

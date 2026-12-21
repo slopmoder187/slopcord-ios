@@ -27,6 +27,7 @@ final class AppStore {
     var busyAction = false
 
     private let keychain = KeychainStore()
+    private let watchBridge: WatchSessionBridge
     private let authCoordinator = DiscordAuthCoordinator()
     private var tokenBox = TokenBox()
     private var api: SlopcordAPI
@@ -36,6 +37,7 @@ final class AppStore {
     init() {
         let initialURL = keychain.lastServerURL()
         self.serverURL = initialURL
+        self.watchBridge = WatchSessionBridge(keychain: keychain)
         let box = TokenBox()
         self.tokenBox = box
         self.api = SlopcordAPI(baseURL: initialURL) { box.current }
@@ -75,9 +77,11 @@ final class AppStore {
             prefs = me.prefs
             signedIn = true
             initializing = false
+            watchBridge.syncCredentials(saved)
             await refreshAll()
         } catch let err as SlopcordAPIError where err.isUnauthorized {
             keychain.clear()
+            watchBridge.syncCredentials(nil)
             tokenBox.current = nil
             signedIn = false
             initializing = false
@@ -143,14 +147,14 @@ final class AppStore {
                     deviceName: device
                 )
                 tokenBox.current = res.accessToken
-                keychain.save(
-                    SavedCredentials(
-                        serverURL: pending.serverURL,
-                        accessToken: res.accessToken,
-                        expiresAt: res.expiresAt,
-                        user: res.user
-                    )
+                let creds = SavedCredentials(
+                    serverURL: pending.serverURL,
+                    accessToken: res.accessToken,
+                    expiresAt: res.expiresAt,
+                    user: res.user
                 )
+                keychain.save(creds)
+                watchBridge.syncCredentials(creds)
                 user = res.user
                 signedIn = true
                 signingIn = false
@@ -167,6 +171,7 @@ final class AppStore {
         stopEventStream()
         await api.logout()
         keychain.clear()
+        watchBridge.syncCredentials(nil)
         tokenBox.current = nil
         signedIn = false
         user = nil

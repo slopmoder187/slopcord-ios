@@ -202,6 +202,36 @@ public final class SlopcordAPI: Sendable {
             "DELETE", path: "/api/v1/tasks/\(encodeSegment(id))", bodyData: nil, authenticated: true)
     }
 
+    public func transcribeAudio(data: Data, contentType: String = "audio/wav") async throws -> TranscribeResponse {
+        let raw = try await requestRaw(
+            "POST",
+            path: "/api/v1/voice/transcribe",
+            bodyData: data,
+            authenticated: true,
+            contentType: contentType
+        )
+        do {
+            return try JSONDecoder().decode(TranscribeResponse.self, from: raw)
+        } catch {
+            throw SlopcordAPIError.decoding("Failed to decode transcript: \(error.localizedDescription)")
+        }
+    }
+
+    private struct TTSRequest: Encodable {
+        let text: String
+    }
+
+    public func synthesizeSpeech(text: String) async throws -> Data {
+        let encoded = try JSONEncoder().encode(TTSRequest(text: text))
+        return try await requestRaw(
+            "POST",
+            path: "/api/v1/voice/tts",
+            bodyData: encoded,
+            authenticated: true,
+            accept: "audio/mpeg"
+        )
+    }
+
     public func eventsURLRequest(sessionID: String? = nil) throws -> URLRequest {
         let path: String
         if let sessionID {
@@ -257,7 +287,9 @@ public final class SlopcordAPI: Sendable {
         _ method: String,
         path: String,
         bodyData: Data?,
-        authenticated: Bool
+        authenticated: Bool,
+        contentType: String = "application/json; charset=utf-8",
+        accept: String = "application/json"
     ) async throws -> Data {
         guard let url = URL(string: "\(baseURL)\(path)") else {
             throw SlopcordAPIError.invalidURL("\(baseURL)\(path)")
@@ -265,7 +297,7 @@ public final class SlopcordAPI: Sendable {
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.timeoutInterval = 30
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue(accept, forHTTPHeaderField: "Accept")
         if authenticated {
             guard let token = tokenProvider(), !token.isEmpty else {
                 throw SlopcordAPIError.unauthorized("Not signed in")
@@ -274,7 +306,7 @@ public final class SlopcordAPI: Sendable {
         }
         if let bodyData {
             req.httpBody = bodyData
-            req.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
+            req.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
 
         let (data, response): (Data, URLResponse)
