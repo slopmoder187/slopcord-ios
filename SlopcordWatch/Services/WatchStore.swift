@@ -21,7 +21,7 @@ final class WatchStore {
     let recorder = VoiceRecorder()
 
     private let keychain = WatchKeychainStore()
-    private let tokenBox = WatchTokenBox()
+    private let tokenBox: WatchTokenBox
     private var api: SlopcordAPI
     private var connectivityDelegate: WatchConnectivityReceiver?
 
