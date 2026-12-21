@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreGraphics
 import Foundation
 import Observation
 import WatchKit
@@ -94,8 +95,8 @@ final class VoiceRecorder {
             p.play()
             self.player = p
             self.isPlaying = true
+            let duration = max(p.duration, 0.2)
             Task { [weak self] in
-                let duration = max(p.duration, 0.2)
                 try? await Task.sleep(for: .seconds(duration + 0.1))
                 self?.isPlaying = false
             }

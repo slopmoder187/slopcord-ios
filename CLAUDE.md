@@ -5,10 +5,10 @@ Native SwiftUI iOS client and `SlopcordKit` SwiftPM library for Slopcord (`https
 ## Layout
 
 - `SlopcordKit/`: pure Swift 6.0 SwiftPM library (`Models`, `PKCEAuth`, `SlopcordAPI`, `SSEParser`, `SlopcordFormat`) + XCTest suite (`SlopcordKitTests`). Builds and tests on Linux and macOS/iOS.
+- `Config/`: target Info.plists (`Slopcord-Info.plist` for `slopcord://` URL scheme, `SlopcordWatch-Info.plist` for Watch companion & microphone usage), kept outside synchronized source folders so Xcode does not copy them as bundle resources.
 - `Slopcord/`: native SwiftUI app (Xcode 16 synchronized folder, `Slopcord.xcodeproj` `objectVersion 77`):
   - `Services/`: `KeychainStore` (iOS Keychain), `WatchSessionBridge` (`WatchConnectivity` credential sync), `DiscordAuthCoordinator` (`ASWebAuthenticationSession` with `slopcord://` callback scheme), `AppStore` (`@MainActor @Observable`).
   - `Views/`: `SignInView`, `MainTabView`, `SessionsView`, `SessionDetailView`, `NewSessionSheet`, `FleetView`, `StatsView`, `TasksView`, `SettingsView`.
-  - `Info.plist`: registers the `slopcord` URL scheme (`CFBundleURLTypes`).
   - `Assets.xcassets/`: `AccentColor` (`#5865F2`) and 1024×1024 `AppIcon`.
 - `SlopcordWatch/`: native watchOS 11+ Apple Watch companion app (`net.freifick.slopcord.watchkitapp`), embedded inside `Slopcord.app/Watch`:
   - `Services/`: `WatchKeychainStore`, `VoiceRecorder` (16 kHz mono PCM WAV recorder with live metering + TTS audio playback + haptics), `WatchStore` (`WatchConnectivity` Discord SSO sync from iPhone + direct `SlopcordAPI` voice/sessions/fleet control).

@@ -244,7 +244,7 @@ private struct WatchSessionDetailView: View {
                         .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(store.recorder.isRecording ? .red : .accentColor)
+                    .tint(store.recorder.isRecording ? Color.red : Color.accentColor)
 
                     TextFieldLink(prompt: Text("Speak reply")) {
                         Label("Dictate Reply", systemImage: "waveform")
@@ -291,7 +291,7 @@ private struct WatchFleetView: View {
                                     .font(.caption2.monospacedDigit())
                             }
                             .gaugeStyle(.accessoryCircular)
-                            .tint(.accentColor)
+                            .tint(Color.accentColor)
 
                             let memRatio = sys.memTotal > 0 ? Double(sys.memUsed) / Double(sys.memTotal) : 0
                             Gauge(value: min(max(memRatio, 0), 1)) {

@@ -12,7 +12,9 @@ final class DiscordAuthCoordinator: NSObject, ASWebAuthenticationPresentationCon
                 url: authorizeURL,
                 callback: .customScheme(callbackScheme)
             ) { [weak self] callbackURL, error in
-                self?.activeSession = nil
+                Task { @MainActor [weak self] in
+                    self?.activeSession = nil
+                }
                 if let error {
                     continuation.resume(throwing: error)
                 } else if let callbackURL {

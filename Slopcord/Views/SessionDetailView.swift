@@ -259,7 +259,7 @@ private struct ExchangeView: View {
                     HStack {
                         Text(SlopcordFormat.agentName(exchange.agent))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.accentColor)
+                            .foregroundStyle(Color.accentColor)
                         Spacer()
                         Text(SlopcordFormat.relativeTime(exchange.at))
                             .font(.caption2)

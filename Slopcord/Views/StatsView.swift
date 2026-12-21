@@ -32,7 +32,7 @@ struct StatsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(SlopcordFormat.tokens(stats.totalTokens))
                                         .font(.title.bold())
-                                        .foregroundStyle(.accentColor)
+                                        .foregroundStyle(Color.accentColor)
                                     Text("Total tokens · \(stats.runs) runs")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)

@@ -293,7 +293,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Slopcord/Info.plist;
+				INFOPLIST_FILE = "Config/Slopcord-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Slopcord;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -323,7 +323,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Slopcord/Info.plist;
+				INFOPLIST_FILE = "Config/Slopcord-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Slopcord;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -353,7 +353,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = SlopcordWatch/Info.plist;
+				INFOPLIST_FILE = "Config/SlopcordWatch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Slopcord;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "net.freifick.slopcord";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -381,7 +381,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = SlopcordWatch/Info.plist;
+				INFOPLIST_FILE = "Config/SlopcordWatch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Slopcord;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "net.freifick.slopcord";
 				LD_RUNPATH_SEARCH_PATHS = (

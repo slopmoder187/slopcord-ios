@@ -36,9 +36,9 @@ final class WatchStore {
             applyCredentials(saved)
         }
         if WCSession.isSupported() {
-            let receiver = WatchConnectivityReceiver { [weak self] payload in
+            let receiver = WatchConnectivityReceiver { [weak self] data, signedOut in
                 Task { @MainActor in
-                    await self?.handleWatchContext(payload)
+                    await self?.applySyncedPayload(data: data, signedOut: signedOut)
                 }
             }
             self.connectivityDelegate = receiver
@@ -47,7 +47,9 @@ final class WatchStore {
             session.activate()
             let existing = session.receivedApplicationContext
             if !existing.isEmpty {
-                await handleWatchContext(existing)
+                let data = existing["credentials"] as? Data
+                let signedOut = existing["signedOut"] as? Bool ?? false
+                await applySyncedPayload(data: data, signedOut: signedOut)
             }
         }
         if signedIn {
@@ -78,12 +80,6 @@ final class WatchStore {
                 self?.statusMessage = err.localizedDescription
             }
         }
-    }
-
-    private func handleWatchContext(_ context: [String: Any]) async {
-        let data = context["credentials"] as? Data
-        let signedOut = context["signedOut"] as? Bool ?? false
-        await applySyncedPayload(data: data, signedOut: signedOut)
     }
 
     private func applySyncedPayload(data: Data?, signedOut: Bool) async {
@@ -246,10 +242,17 @@ final class WatchStore {
 }
 
 private final class WatchConnectivityReceiver: NSObject, WCSessionDelegate, @unchecked Sendable {
-    let onContext: ([String: Any]) -> Void
+    let onContext: @Sendable (Data?, Bool) -> Void
 
-    init(onContext: @escaping ([String: Any]) -> Void) {
+    init(onContext: @escaping @Sendable (Data?, Bool) -> Void) {
         self.onContext = onContext
+    }
+
+    private func deliver(_ ctx: [String: Any]) {
+        guard !ctx.isEmpty else { return }
+        let data = ctx["credentials"] as? Data
+        let signedOut = ctx["signedOut"] as? Bool ?? false
+        onContext(data, signedOut)
     }
 
     func session(
@@ -258,15 +261,12 @@ private final class WatchConnectivityReceiver: NSObject, WCSessionDelegate, @unc
         error: Error?
     ) {
         if activationState == .activated {
-            let ctx = session.receivedApplicationContext
-            if !ctx.isEmpty {
-                onContext(ctx)
-            }
+            deliver(session.receivedApplicationContext)
         }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        onContext(applicationContext)
+        deliver(applicationContext)
     }
 }
 
