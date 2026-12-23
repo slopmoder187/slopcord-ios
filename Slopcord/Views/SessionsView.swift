@@ -45,62 +45,62 @@ struct SessionsView: View {
     var body: some View {
         NavigationStack(path: $navigationPath) {
             List {
-                Section {
-                    Picker("Filter", selection: $filter) {
-                        ForEach(SessionFilter.allCases) { item in
-                            Text(item.rawValue).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                }
-
                 if filteredSessions.isEmpty {
                     ContentUnavailableView(
-                        store.sessions.isEmpty ? "No Sessions Yet" : "No Matching Sessions",
-                        systemImage: "sparkles",
-                        description: Text("Tap + to launch a new agent task or autonomous goal.")
+                        store.sessions.isEmpty ? "No Sessions" : "No Matches",
+                        systemImage: "terminal",
+                        description: Text("Start a new session with +.")
                     )
-                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 } else {
-                    Section {
-                        ForEach(filteredSessions) { session in
-                            NavigationLink(value: session.id) {
-                                SessionRow(session: session)
-                            }
-                            .swipeActions(edge: .trailing) {
-                                if session.busy || session.hold != nil {
-                                    Button(role: .destructive) {
-                                        Task { await store.stopSession(id: session.id) }
-                                    } label: {
-                                        Label("Stop", systemImage: "stop.fill")
-                                    }
+                    ForEach(filteredSessions) { session in
+                        NavigationLink(value: session.id) {
+                            SessionRow(session: session)
+                        }
+                        .swipeActions(edge: .trailing) {
+                            if session.busy || session.hold != nil {
+                                Button(role: .destructive) {
+                                    Task { await store.stopSession(id: session.id) }
+                                } label: {
+                                    Label("Stop", systemImage: "stop.fill")
                                 }
                             }
                         }
                     }
                 }
             }
-            .listStyle(.insetGrouped)
-            .searchable(text: $searchText, prompt: "Search sessions, agents, projects")
+            .listStyle(.plain)
+            .searchable(text: $searchText, prompt: "Search")
             .refreshable {
                 await store.refreshSessions()
             }
-            .navigationTitle("Slopcord")
+            .navigationTitle("Sessions")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     ProfileToolbarButton(user: store.user) {
                         showSettings = true
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("Filter", selection: $filter) {
+                            ForEach(SessionFilter.allCases) { item in
+                                Text(item.rawValue).tag(item)
+                            }
+                        }
+                    } label: {
+                        Image(
+                            systemName: filter == .all
+                                ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .accessibilityLabel("Filter sessions")
+
                     Button {
                         showNewSession = true
                     } label: {
                         Image(systemName: "plus")
                     }
-                    .accessibilityLabel("New task")
+                    .accessibilityLabel("New session")
                 }
             }
             .navigationDestination(for: String.self) { sessionID in
@@ -132,43 +132,52 @@ private struct SessionRow: View {
         case "running":
             return .green
         case "goal":
-            return .purple
+            return .primary
         case "held":
             return .orange
         case "failed", "error":
             return .red
         default:
-            return .secondary
+            return Color.secondary.opacity(0.35)
         }
     }
 
+    private var metaLine: String {
+        var parts: [String] = [SlopcordFormat.agentName(session.agent)]
+        if let project = session.project, !project.isEmpty {
+            parts.append(project)
+        }
+        if let goal = session.activeGoal {
+            parts.append("R\(goal.round)/\(goal.maxRounds)")
+        }
+        if session.queueLength > 0 {
+            parts.append("+\(session.queueLength)q")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Circle()
                     .fill(statusColor)
-                    .frame(width: 9, height: 9)
+                    .frame(width: 7, height: 7)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 3 }
                 Text(session.title)
-                    .font(.headline)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
-                Spacer()
+                Spacer(minLength: 8)
                 Text(SlopcordFormat.relativeTime(session.updatedAt))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
             }
 
-            HStack(spacing: 6) {
-                BadgePill(text: SlopcordFormat.agentName(session.agent), tint: .accentColor)
-                if let project = session.project, !project.isEmpty {
-                    BadgePill(text: project, tint: .secondary)
-                }
-                if let goal = session.activeGoal {
-                    BadgePill(text: "Round \(goal.round)/\(goal.maxRounds)", tint: .purple)
-                }
-                if session.queueLength > 0 {
-                    BadgePill(text: "\(session.queueLength) queued", tint: .orange)
-                }
-            }
+            Text(metaLine)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.leading, 14)
 
             if let subtitle = session.activeJob?.lastStep ?? session.hold.map({ "Held: \($0.reason)" })
                 ?? session.lastPrompt,
@@ -177,10 +186,11 @@ private struct SessionRow: View {
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .padding(.leading, 14)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
     }
 }
 
@@ -190,10 +200,13 @@ struct BadgePill: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(tint.opacity(0.15), in: Capsule())
+            .font(.caption2.monospaced())
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .strokeBorder(tint.opacity(0.45), lineWidth: 1)
+            )
             .foregroundStyle(tint)
             .lineLimit(1)
     }

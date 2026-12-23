@@ -7,128 +7,89 @@ struct SignInView: View {
 
     private let discordBlurple = Color(red: 0.345, green: 0.396, blue: 0.949)
 
+    private var serverHost: String {
+        store.serverURL
+            .replacingOccurrences(of: "https://", with: "")
+            .replacingOccurrences(of: "http://", with: "")
+    }
+
     var body: some View {
         @Bindable var bindable = store
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    Spacer(minLength: 28)
+        VStack(spacing: 0) {
+            Spacer()
 
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .fill(discordBlurple.gradient)
-                            .frame(width: 88, height: 88)
-                        Image(systemName: "terminal.fill")
-                            .font(.system(size: 38, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .accessibilityHidden(true)
+            VStack(spacing: 14) {
+                Text("Slopcord")
+                    .font(.title.weight(.semibold))
 
-                    VStack(spacing: 8) {
-                        Text("Slopcord")
-                            .font(.largeTitle.bold())
-                        Text("Control your local AI agents, goals, and host vitals from iPhone and iPad.")
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
+                Text(serverHost)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(.secondary)
 
-                    if let cfg = store.authConfig {
-                        HStack(spacing: 12) {
-                            Circle()
-                                .fill(cfg.oauthConfigured ? Color.green : Color.orange)
-                                .frame(width: 10, height: 10)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(
-                                    store.serverURL
-                                        .replacingOccurrences(of: "https://", with: "")
-                                        .replacingOccurrences(of: "http://", with: "")
-                                )
-                                .font(.subheadline.weight(.semibold))
-                                Text(
-                                    cfg.oauthConfigured
-                                        ? "Discord SSO ready · v\(cfg.version)"
-                                        : "Server reachable · Discord OAuth not yet configured"
-                                )
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if cfg.oauthConfigured {
-                                Image(systemName: "checkmark.seal.fill")
-                                    .foregroundStyle(.green)
-                            }
-                        }
-                        .padding(14)
-                        .background(
-                            .secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-
-                    if let error = store.authError {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
-                            Text(error)
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(14)
-                        .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-
-                    Button {
-                        Task {
-                            await store.signInWithDiscord()
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            if store.signingIn {
-                                ProgressView()
-                                    .tint(.white)
-                                Text("Continuing with Discord…")
-                            } else {
-                                Image(systemName: "person.badge.key.fill")
-                                Text("Sign in with Discord")
-                            }
-                        }
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 54)
-                        .background(discordBlurple, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                    .disabled(store.signingIn)
-                    .sensoryFeedback(.impact, trigger: store.signingIn)
-
-                    DisclosureGroup("Server URL", isExpanded: $showServerConfig) {
-                        VStack(alignment: .trailing, spacing: 10) {
-                            TextField("https://slopcord.freifick.net", text: $bindable.serverURL)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .keyboardType(.URL)
-                                .textFieldStyle(.roundedBorder)
-                            Button("Test Connection") {
-                                Task {
-                                    await store.probeServer()
-                                }
-                            }
-                            .font(.subheadline.weight(.medium))
-                        }
-                        .padding(.top, 8)
-                    }
-                    .padding(14)
-                    .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                    Text("Protected by Discord OAuth2 PKCE + allowlist.\nSession tokens are stored in iOS Keychain.")
+                if let error = store.authError {
+                    Text(error)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
+                        .padding(.top, 4)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 32)
+
+                Button {
+                    Task {
+                        await store.signInWithDiscord()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        if store.signingIn {
+                            ProgressView()
+                                .tint(.white)
+                            Text("Signing in…")
+                        } else {
+                            Text("Continue with Discord")
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 46)
+                    .background(discordBlurple, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .disabled(store.signingIn)
+                .padding(.top, 8)
+
+                Button(showServerConfig ? "Hide server settings" : "Change server") {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showServerConfig.toggle()
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.top, 2)
+
+                if showServerConfig {
+                    VStack(spacing: 8) {
+                        TextField("https://slopcord.freifick.net", text: $bindable.serverURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.subheadline.monospaced())
+                        Button("Check connection") {
+                            Task {
+                                await store.probeServer()
+                            }
+                        }
+                        .font(.footnote.weight(.medium))
+                    }
+                    .padding(.top, 6)
+                }
             }
-            .navigationBarTitleDisplayMode(.inline)
+            .frame(maxWidth: 320)
+            .padding(.horizontal, 28)
+
+            Spacer()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
     }
 }

@@ -10,26 +10,27 @@ struct FleetView: View {
             List {
                 if let status = store.status {
                     Section {
-                        HStack(spacing: 12) {
-                            MetricTile(label: "Active Jobs", value: "\(status.activeJobs.count)", tint: .green)
-                            MetricTile(label: "Goals", value: "\(status.activeGoals.count)", tint: .purple)
-                            MetricTile(label: "Queued", value: "\(status.queuedMessages)", tint: .accentColor)
+                        HStack(spacing: 0) {
+                            SummaryStat(label: "Jobs", value: "\(status.activeJobs.count)")
+                            Divider().frame(height: 28)
+                            SummaryStat(label: "Goals", value: "\(status.activeGoals.count)")
+                            Divider().frame(height: 28)
+                            SummaryStat(label: "Queued", value: "\(status.queuedMessages)")
                         }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .padding(.vertical, 4)
                     }
 
                     if let sys = status.system {
-                        Section("Host Vitals") {
+                        Section("Host") {
                             VStack(alignment: .leading, spacing: 12) {
-                                HStack {
+                                HStack(alignment: .center) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(String(format: "CPU %.1f%% (%d cores)", sys.cpuPercent, sys.cores))
-                                            .font(.subheadline.weight(.semibold))
+                                        Text(String(format: "CPU %.1f%% · %d cores", sys.cpuPercent, sys.cores))
+                                            .font(.subheadline.weight(.medium))
                                         if sys.load.count >= 3 {
                                             Text(
                                                 String(
-                                                    format: "Load %.2f / %.2f / %.2f",
+                                                    format: "load %.2f %.2f %.2f",
                                                     sys.load[0],
                                                     sys.load[1],
                                                     sys.load[2]
@@ -42,7 +43,7 @@ struct FleetView: View {
                                     Spacer()
                                     if sys.cpuHistory.count >= 2 {
                                         SparklineView(values: sys.cpuHistory, maxValue: 100)
-                                            .frame(width: 96, height: 28)
+                                            .frame(width: 92, height: 26)
                                     }
                                 }
 
@@ -60,17 +61,12 @@ struct FleetView: View {
                                 )
 
                                 HStack {
-                                    Text("Net ↓ \(SlopcordFormat.rate(sys.rxRate))")
+                                    Text(
+                                        "rx \(SlopcordFormat.rate(sys.rxRate)) · tx \(SlopcordFormat.rate(sys.txRate))")
                                     Spacer()
-                                    Text("↑ \(SlopcordFormat.rate(sys.txRate))")
+                                    Text("up \(SlopcordFormat.duration(sys.hostUptimeSecs))")
                                 }
                                 .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-
-                                Text(
-                                    "Host up \(SlopcordFormat.duration(sys.hostUptimeSecs)) · Bot up \(SlopcordFormat.duration(status.uptimeSeconds))"
-                                )
-                                .font(.caption)
                                 .foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 4)
@@ -78,33 +74,36 @@ struct FleetView: View {
                     }
 
                     if !status.activeJobs.isEmpty {
-                        Section("Running Jobs") {
+                        Section("Running") {
                             ForEach(status.activeJobs) { job in
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Text("#\(job.id) · \(SlopcordFormat.agentName(job.agent)) (\(job.project))")
-                                            .font(.subheadline.weight(.semibold))
+                                        Text("#\(job.id) \(SlopcordFormat.agentName(job.agent))")
+                                            .font(.subheadline.weight(.medium))
+                                        Text(job.project)
+                                            .font(.caption.monospaced())
+                                            .foregroundStyle(.secondary)
                                         Spacer()
                                         if let tid = job.threadId {
                                             Button(role: .destructive) {
                                                 Task { await store.stopSession(id: tid) }
                                             } label: {
-                                                Image(systemName: "stop.circle.fill")
+                                                Text("Stop")
+                                                    .font(.caption.weight(.medium))
                                                     .foregroundStyle(.red)
                                             }
                                             .buttonStyle(.plain)
-                                            .accessibilityLabel("Stop job")
                                         }
                                     }
                                     Text(job.lastStep ?? job.prompt)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
-                                        .lineLimit(2)
+                                        .lineLimit(1)
                                     Text(
                                         "\(SlopcordFormat.duration(job.runningForSeconds)) · \(job.steps) steps · \(SlopcordFormat.tokens(job.usage.total)) tok"
                                     )
                                     .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.tertiary)
                                 }
                                 .padding(.vertical, 2)
                             }
@@ -115,32 +114,33 @@ struct FleetView: View {
                 if !store.agents.isEmpty {
                     Section("Agents") {
                         ForEach(store.agents) { agent in
-                            HStack(spacing: 12) {
+                            HStack(spacing: 10) {
                                 Circle()
-                                    .fill(agent.installed ? Color.green : Color.secondary.opacity(0.4))
-                                    .frame(width: 9, height: 9)
+                                    .fill(agent.installed ? Color.green : Color.secondary.opacity(0.35))
+                                    .frame(width: 7, height: 7)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(agent.name)
-                                            .font(.subheadline.weight(.semibold))
-                                        if agent.isDefault {
-                                            BadgePill(text: "Default", tint: .accentColor)
-                                        }
-                                    }
+                                    Text(agent.name)
+                                        .font(.subheadline.weight(.medium))
                                     Text(
                                         agent.installed
-                                            ? "\(agent.models.count) model(s) · \(agent.defaultModel ?? "auto")"
-                                            : "Not installed"
+                                            ? (agent.defaultModel ?? "auto")
+                                            : "not installed"
                                     )
-                                    .font(.caption)
+                                    .font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if agent.isDefault {
+                                    Text("default")
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
                                 }
                             }
                         }
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .refreshable {
                 await store.refreshFleet()
             }
@@ -154,23 +154,20 @@ struct FleetView: View {
     }
 }
 
-private struct MetricTile: View {
+private struct SummaryStat: View {
     let label: String
     let value: String
-    let tint: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 2) {
             Text(value)
-                .font(.title2.bold())
-                .foregroundStyle(tint)
+                .font(.title3.monospacedDigit().weight(.semibold))
+                .foregroundStyle(.primary)
             Text(label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -180,15 +177,25 @@ private struct VitalsBar: View {
     let fraction: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text(label).font(.caption.weight(.medium))
+                Text(label)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Text(detail)
-                    .font(.caption2.monospaced())
+                    .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
-            ProgressView(value: min(max(fraction, 0), 1))
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.16))
+                    Capsule()
+                        .fill(Color.primary.opacity(0.75))
+                        .frame(width: geo.size.width * min(max(fraction, 0), 1))
+                }
+            }
+            .frame(height: 4)
         }
     }
 }
@@ -214,7 +221,7 @@ private struct SparklineView: View {
                     }
                 }
             }
-            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .stroke(Color.primary, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
     }
 }

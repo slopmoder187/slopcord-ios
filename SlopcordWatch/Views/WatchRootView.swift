@@ -38,21 +38,13 @@ struct WatchRootView: View {
 private struct WatchSignInPlaceholder: View {
     @Environment(WatchStore.self) private var store
 
-    private let blurple = Color(red: 0.345, green: 0.396, blue: 0.949)
-
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                Image(systemName: "terminal.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .background(blurple.gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
                 Text("Slopcord")
                     .font(.headline)
 
-                Text("Sign in with Discord in Slopcord on iPhone to link your Apple Watch.")
+                Text("Sign in on iPhone to link Apple Watch.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -61,7 +53,6 @@ private struct WatchSignInPlaceholder: View {
                     store.requestSyncFromPhone()
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(blurple)
 
                 if let msg = store.statusMessage {
                     Text(msg)
@@ -77,12 +68,11 @@ private struct WatchSignInPlaceholder: View {
 
 private struct WatchVoiceHomeView: View {
     @Environment(WatchStore.self) private var store
-    private let blurple = Color(red: 0.345, green: 0.396, blue: 0.949)
 
     var body: some View {
         @Bindable var bindable = store
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Button {
                     Task { await store.toggleVoiceRecording() }
                 } label: {
@@ -98,17 +88,17 @@ private struct WatchVoiceHomeView: View {
                                 .font(.caption2)
                         } else {
                             Image(systemName: "mic.fill")
-                                .font(.title2)
-                            Text(store.goalMode ? "Voice Goal" : "Voice Task")
+                                .font(.title3)
+                            Text(store.goalMode ? "Voice Goal" : "Voice Prompt")
                                 .font(.caption.weight(.semibold))
                         }
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(store.recorder.isRecording ? .white : .black)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
-                        (store.recorder.isRecording ? Color.red : blurple).gradient,
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        store.recorder.isRecording ? Color.red : Color.white,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                     )
                 }
                 .buttonStyle(.plain)
@@ -116,8 +106,8 @@ private struct WatchVoiceHomeView: View {
                 .accessibilityLabel(
                     store.recorder.isRecording ? "Stop and send voice recording" : "Record voice prompt")
 
-                TextFieldLink(prompt: Text("Speak or scribble task")) {
-                    Label("Dictate", systemImage: "waveform.badge.mic")
+                TextFieldLink(prompt: Text("Speak or scribble prompt")) {
+                    Label("Dictate", systemImage: "waveform")
                         .font(.caption.weight(.medium))
                 } onSubmit: { text in
                     Task { await store.submitTextPrompt(text) }
@@ -127,7 +117,6 @@ private struct WatchVoiceHomeView: View {
 
                 Toggle("Goal Mode", isOn: $bindable.goalMode)
                     .font(.caption2)
-                    .tint(.purple)
                     .padding(.horizontal, 4)
 
                 if let msg = store.statusMessage ?? store.recorder.errorMessage {
@@ -302,7 +291,7 @@ private struct WatchFleetView: View {
                                     .font(.caption2.monospacedDigit())
                             }
                             .gaugeStyle(.accessoryCircular)
-                            .tint(Color.accentColor)
+                            .tint(.white)
 
                             let memRatio = sys.memTotal > 0 ? Double(sys.memUsed) / Double(sys.memTotal) : 0
                             Gauge(value: min(max(memRatio, 0), 1)) {
@@ -312,7 +301,7 @@ private struct WatchFleetView: View {
                                     .font(.caption2.monospacedDigit())
                             }
                             .gaugeStyle(.accessoryCircular)
-                            .tint(.teal)
+                            .tint(.secondary)
                         }
                     }
 

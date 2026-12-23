@@ -124,25 +124,25 @@ struct SessionDetailView: View {
                 Task { await store.sendFollowUp(sessionID: sessionID, prompt: text) }
             } label: {
                 Image(systemName: canSteer ? "bolt.fill" : "arrow.up")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color(.systemBackground))
+                    .frame(width: 28, height: 28)
                     .background(
                         (draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             ? Color.secondary.opacity(0.35)
-                            : Color.accentColor),
+                            : Color.primary),
                         in: Circle()
                     )
             }
             .disabled(store.busyAction || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityLabel("Send prompt")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(.secondary.opacity(0.24), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color(.separator), lineWidth: 0.5)
         )
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -217,8 +217,8 @@ private struct LiveAgentTurnView: View {
                         let isDone = tool.status.lowercased() == "done" || tool.status.lowercased() == "returned"
                         HStack(spacing: 8) {
                             Image(systemName: isDone ? "checkmark" : "circle.fill")
-                                .font(.system(size: isDone ? 10 : 7, weight: .bold))
-                                .foregroundStyle(isDone ? Color.green : Color.accentColor)
+                                .font(.system(size: isDone ? 10 : 6, weight: .bold))
+                                .foregroundStyle(isDone ? Color.green : Color.primary)
                                 .frame(width: 12)
                             Text(tool.name)
                                 .font(.caption.monospaced().weight(.semibold))
@@ -287,29 +287,20 @@ private struct AgentTurnView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
-                Text(">")
-                    .font(.subheadline.monospaced().weight(.bold))
-                    .foregroundStyle(Color.accentColor)
-                Text(exchange.prompt)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(.secondary.opacity(0.14), lineWidth: 1)
-            )
+            Text(exchange.prompt)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    Color(.secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
 
             if !exchange.answer.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
-                        Image(systemName: "sparkles")
-                            .font(.caption2)
-                            .foregroundStyle(Color.accentColor)
                         Text(SlopcordFormat.agentName(exchange.agent))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -322,7 +313,7 @@ private struct AgentTurnView: View {
                         } label: {
                             Image(systemName: "doc.on.doc")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tertiary)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Copy response")

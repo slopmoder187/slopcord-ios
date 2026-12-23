@@ -60,15 +60,10 @@ struct ProfileToolbarButton: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                Circle()
-                    .fill(Color(red: 0.345, green: 0.396, blue: 0.949))
-                    .frame(width: 30, height: 30)
-                Text(String((user?.displayName.first ?? "S")).uppercased())
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-            }
+            Image(systemName: "person.circle")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(.primary)
         }
-        .accessibilityLabel("Account and settings")
+        .accessibilityLabel(user.map { "Account (\($0.displayName))" } ?? "Account and settings")
     }
 }
