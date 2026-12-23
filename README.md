@@ -18,7 +18,7 @@ Native SwiftUI iOS 18+ client, watchOS 11+ Apple Watch companion (`SlopcordWatch
 
 ## Features
 
-- **Discord OAuth2 PKCE SSO** via `ASWebAuthenticationSession` (`slopcord://auth/callback`) with Keychain credential storage and automatic `WatchConnectivity` sync to Apple Watch
+- **Discord Sign-In** via bot-verified DM approval (4-digit verification code) or OAuth2 PKCE (`ASWebAuthenticationSession`, `slopcord://auth/callback`) with Keychain credential storage and automatic `WatchConnectivity` sync to Apple Watch
 - **Apple HIG SwiftUI interface** (`TabView`, `NavigationStack`, inset grouped lists, `.searchable`, `.refreshable`, swipe actions, SF Symbols, Dynamic Type, VoiceOver labels, dark & light mode)
 - **Apple Watch companion (`SlopcordWatch`)** with 16 kHz PCM WAV voice recording & live waveform metering, native `TextFieldLink` dictation, Whisper STT / Edge TTS read-aloud, session steering, and Fleet circular CPU/RAM gauges
 - **Live SSE session streaming** with tool invocation disclosure groups, thinking summaries, live steering, agent/model switching, and stop/interrupt controls
