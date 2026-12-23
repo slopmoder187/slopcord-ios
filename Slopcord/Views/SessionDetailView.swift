@@ -51,7 +51,7 @@ struct SessionDetailView: View {
         }
         .navigationTitle(detail?.session.title ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let session = detail?.session {
@@ -156,9 +156,9 @@ private struct GoalBanner: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("Autonomous Goal · Round \(goal.round)/\(goal.maxRounds)", systemImage: "flag.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.purple)
+            Text("GOAL · ROUND \(goal.round)/\(goal.maxRounds)")
+                .font(.caption2.monospaced().weight(.semibold))
+                .foregroundStyle(.secondary)
             Text(goal.goal)
                 .font(.subheadline)
             if !goal.remaining.isEmpty {
@@ -169,7 +169,11 @@ private struct GoalBanner: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.purple.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color(.separator), lineWidth: 0.5)
+        )
     }
 }
 

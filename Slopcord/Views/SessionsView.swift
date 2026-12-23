@@ -105,6 +105,7 @@ struct SessionsView: View {
             }
             .navigationDestination(for: String.self) { sessionID in
                 SessionDetailView(sessionID: sessionID)
+                    .toolbarVisibility(.hidden, for: .tabBar)
             }
             .sheet(isPresented: $showNewSession) {
                 NewSessionSheet { createdID in
@@ -114,9 +115,12 @@ struct SessionsView: View {
                 .environment(store)
             }
             #if DEBUG
-                .onAppear {
+                .task {
                     if store.isDemoMode, let id = store.demoOpenSessionID, navigationPath.isEmpty {
-                        navigationPath = [id]
+                        try? await Task.sleep(for: .milliseconds(350))
+                        if navigationPath.isEmpty {
+                            navigationPath = [id]
+                        }
                     }
                 }
             #endif

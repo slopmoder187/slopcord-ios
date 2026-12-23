@@ -88,10 +88,16 @@ jobs:
             xcrun simctl terminate "$udid" net.freifick.slopcord || true
             sleep 1
             xcrun simctl launch "$udid" net.freifick.slopcord --demo-screen "$screen"
-            sleep 3
+            sleep 6
             out="ios-${screen}.png"
             if [ "$screen" = "detail" ]; then out="ios-chat.png"; fi
             xcrun simctl io "$udid" screenshot "build/screenshots/$out"
+            size=$(stat -f%z "build/screenshots/$out")
+            if [ "$size" -lt 100000 ]; then
+              echo "Retrying $out (initial capture was ${size} bytes)..."
+              sleep 8
+              xcrun simctl io "$udid" screenshot "build/screenshots/$out"
+            fi
           done
           xcrun simctl shutdown "$udid" || true
 
