@@ -136,7 +136,7 @@ private struct SessionRow: View {
         case "running":
             return .green
         case "goal":
-            return .primary
+            return .indigo
         case "held":
             return .orange
         case "failed", "error":

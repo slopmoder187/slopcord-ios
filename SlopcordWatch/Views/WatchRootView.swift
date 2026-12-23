@@ -93,11 +93,12 @@ private struct WatchVoiceHomeView: View {
                                 .font(.caption.weight(.semibold))
                         }
                     }
-                    .foregroundStyle(store.recorder.isRecording ? .white : .black)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
-                        store.recorder.isRecording ? Color.red : Color.white,
+                        store.recorder.isRecording
+                            ? Color.red : Color(red: 0.345, green: 0.396, blue: 0.949),
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                     )
                 }
@@ -291,7 +292,7 @@ private struct WatchFleetView: View {
                                     .font(.caption2.monospacedDigit())
                             }
                             .gaugeStyle(.accessoryCircular)
-                            .tint(.white)
+                            .tint(.indigo)
 
                             let memRatio = sys.memTotal > 0 ? Double(sys.memUsed) / Double(sys.memTotal) : 0
                             Gauge(value: min(max(memRatio, 0), 1)) {
@@ -301,7 +302,7 @@ private struct WatchFleetView: View {
                                     .font(.caption2.monospacedDigit())
                             }
                             .gaugeStyle(.accessoryCircular)
-                            .tint(.secondary)
+                            .tint(.teal)
                         }
                     }
 

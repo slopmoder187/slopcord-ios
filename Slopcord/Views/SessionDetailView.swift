@@ -130,8 +130,8 @@ struct SessionDetailView: View {
                     .frame(width: 28, height: 28)
                     .background(
                         (draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            ? Color.secondary.opacity(0.35)
-                            : Color.primary),
+                            ? Color.accentColor.opacity(0.35)
+                            : Color.accentColor),
                         in: Circle()
                     )
             }
@@ -158,7 +158,7 @@ private struct GoalBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("GOAL · ROUND \(goal.round)/\(goal.maxRounds)")
                 .font(.caption2.monospaced().weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.indigo)
             Text(goal.goal)
                 .font(.subheadline)
             if !goal.remaining.isEmpty {
@@ -169,10 +169,10 @@ private struct GoalBanner: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.indigo.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color(.separator), lineWidth: 0.5)
+                .strokeBorder(Color.indigo.opacity(0.24), lineWidth: 0.75)
         )
     }
 }
@@ -223,7 +223,7 @@ private struct LiveAgentTurnView: View {
                         HStack(spacing: 8) {
                             Image(systemName: isDone ? "checkmark" : "circle.fill")
                                 .font(.system(size: isDone ? 10 : 6, weight: .bold))
-                                .foregroundStyle(isDone ? Color.green : Color.primary)
+                                .foregroundStyle(isDone ? Color.green : Color.accentColor)
                                 .frame(width: 12)
                             Text(tool.name)
                                 .font(.caption.monospaced().weight(.semibold))

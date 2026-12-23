@@ -63,8 +63,8 @@ struct StatsView: View {
                                 HStack(alignment: .bottom, spacing: 4) {
                                     ForEach(stats.daily) { day in
                                         let ratio = max(Double(day.totalTokens) / Double(maxTok), 0.05)
-                                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                            .fill(Color.primary.opacity(0.8))
+                                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                            .fill(Color.accentColor.opacity(0.85))
                                             .frame(maxWidth: .infinity)
                                             .frame(height: 58 * ratio)
                                     }

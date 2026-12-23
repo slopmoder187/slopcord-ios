@@ -9,7 +9,7 @@ Native SwiftUI iOS client and `SlopcordKit` SwiftPM library for Slopcord (`https
 - `Slopcord/`: native SwiftUI app (Xcode 16 synchronized folder, `Slopcord.xcodeproj` `objectVersion 77`):
   - `Services/`: `KeychainStore` (iOS Keychain), `WatchSessionBridge` (`WatchConnectivity` credential sync), `DiscordAuthCoordinator` (`ASWebAuthenticationSession` with `slopcord://` callback scheme), `AppStore` (`@MainActor @Observable`).
   - `Views/`: `SignInView`, `MainTabView`, `SessionsView`, `SessionDetailView`, `NewSessionSheet`, `FleetView`, `StatsView`, `TasksView`, `SettingsView`.
-  - `Assets.xcassets/`: adaptive monochrome `AccentColor` (`#18181B` light / `#F4F4F5` dark) and 1024×1024 `AppIcon`.
+  - `Assets.xcassets/`: adaptive Indigo `AccentColor` (`#4F46E5` light / `#6366F1` dark) and 1024×1024 `AppIcon`.
 - `SlopcordWatch/`: native watchOS 11+ Apple Watch companion app (`net.freifick.slopcord.watchkitapp`), embedded inside `Slopcord.app/Watch`:
   - `Services/`: `WatchKeychainStore`, `VoiceRecorder` (16 kHz mono PCM WAV recorder with live metering + TTS audio playback + haptics), `WatchStore` (`WatchConnectivity` Discord SSO sync from iPhone + direct `SlopcordAPI` voice/sessions/fleet control).
   - `Views/`: `WatchRootView` (Voice Task/Goal recording + native `TextFieldLink` dictation, Sessions list & Voice Steer/Read Aloud detail, Fleet circular CPU/RAM gauges).

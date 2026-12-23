@@ -51,13 +51,15 @@ struct FleetView: View {
                                     label: "Memory",
                                     detail:
                                         "\(SlopcordFormat.bytes(sys.memUsed)) / \(SlopcordFormat.bytes(sys.memTotal))",
-                                    fraction: sys.memTotal > 0 ? Double(sys.memUsed) / Double(sys.memTotal) : 0
+                                    fraction: sys.memTotal > 0 ? Double(sys.memUsed) / Double(sys.memTotal) : 0,
+                                    tint: .accentColor
                                 )
                                 VitalsBar(
                                     label: "Disk /",
                                     detail:
                                         "\(SlopcordFormat.bytes(sys.diskUsed)) / \(SlopcordFormat.bytes(sys.diskTotal))",
-                                    fraction: sys.diskTotal > 0 ? Double(sys.diskUsed) / Double(sys.diskTotal) : 0
+                                    fraction: sys.diskTotal > 0 ? Double(sys.diskUsed) / Double(sys.diskTotal) : 0,
+                                    tint: .teal
                                 )
 
                                 HStack {
@@ -175,6 +177,7 @@ private struct VitalsBar: View {
     let label: String
     let detail: String
     let fraction: Double
+    let tint: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -189,13 +192,13 @@ private struct VitalsBar: View {
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.secondary.opacity(0.16))
+                    Capsule().fill(tint.opacity(0.16))
                     Capsule()
-                        .fill(Color.primary.opacity(0.75))
+                        .fill(tint)
                         .frame(width: geo.size.width * min(max(fraction, 0), 1))
                 }
             }
-            .frame(height: 4)
+            .frame(height: 5)
         }
     }
 }
@@ -221,7 +224,7 @@ private struct SparklineView: View {
                     }
                 }
             }
-            .stroke(Color.primary, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
     }
 }
