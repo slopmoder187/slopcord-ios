@@ -4,7 +4,17 @@ Native SwiftUI iOS 18+ client, watchOS 11+ Apple Watch companion (`SlopcordWatch
 
 ## Screenshots
 
-<img src="docs/screenshots/ios-signin.png" alt="Slopcord iOS sign-in screen" width="300" />
+### iPhone (`Slopcord`)
+
+| Sessions | Live Session & Steering | Fleet & Host Vitals | Usage Stats |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/ios-sessions.png" alt="Slopcord iOS sessions list" width="210" /> | <img src="docs/screenshots/ios-chat.png" alt="Slopcord iOS live session chat and steering" width="210" /> | <img src="docs/screenshots/ios-fleet.png" alt="Slopcord iOS fleet and host vitals" width="210" /> | <img src="docs/screenshots/ios-stats.png" alt="Slopcord iOS usage stats" width="210" /> |
+
+### Apple Watch (`SlopcordWatch`)
+
+| Voice Input & Goal Mode | Sessions | Fleet Gauges |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/watch-voice.png" alt="Slopcord Apple Watch voice input" width="160" /> | <img src="docs/screenshots/watch-sessions.png" alt="Slopcord Apple Watch sessions list" width="160" /> | <img src="docs/screenshots/watch-fleet.png" alt="Slopcord Apple Watch fleet CPU and RAM gauges" width="160" /> |
 
 ## Features
 
