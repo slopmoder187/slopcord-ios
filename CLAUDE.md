@@ -20,7 +20,7 @@ Native SwiftUI iOS client and `SlopcordKit` SwiftPM library for Slopcord (`https
 - `nix build`: builds `SlopcordKit` and runs `swift test` on Linux.
 - `nix flake check`: builds/tests `SlopcordKit`, parses every iOS & watchOS SwiftUI file (`swiftc -parse`), runs `swift-format lint --strict`, validates both `Info.plist` files, and runs `secret-scan`.
 - Format: `nix develop -c swift-format format -i --recursive Slopcord SlopcordWatch SlopcordKit/Package.swift SlopcordKit/Sources SlopcordKit/Tests`
-- iOS & watchOS Xcode builds are verified in GitHub Actions (`.github/workflows/ios.yml`, `macos-15`).
+- iOS & watchOS Xcode builds are verified in GitHub Actions (`.github/workflows/ios.yml`, `macos-26-intel`).
 
 ## CI & Remotes
 
