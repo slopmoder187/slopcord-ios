@@ -15,25 +15,28 @@ struct SessionDetailView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 18) {
                 if let detail {
                     if let goal = detail.session.activeGoal {
                         GoalBanner(goal: goal)
                     }
+                    ForEach(Array(detail.history.enumerated()), id: \.element.id) { index, exchange in
+                        AgentTurnView(
+                            exchange: exchange,
+                            showDivider: index < detail.history.count - 1 || detail.activeJobDetail != nil
+                        )
+                    }
                     if let job = detail.activeJobDetail {
-                        LiveJobSection(job: job, recentEvents: store.liveEvents)
+                        LiveAgentTurnView(job: job, recentEvents: store.liveEvents)
                     }
                     if !detail.queue.isEmpty {
                         QueueSection(items: detail.queue)
                     }
-                    ForEach(detail.history) { exchange in
-                        ExchangeView(exchange: exchange)
-                    }
                     if detail.history.isEmpty && detail.activeJobDetail == nil {
                         ContentUnavailableView(
-                            "Ready for Follow-Up",
-                            systemImage: "text.bubble",
-                            description: Text("Send a message below to continue this session.")
+                            "Ready for Prompt",
+                            systemImage: "terminal",
+                            description: Text("Enter a prompt below to continue this agent session.")
                         )
                         .padding(.top, 36)
                     }
@@ -43,7 +46,8 @@ struct SessionDetailView: View {
                         .padding(.top, 64)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
         }
         .navigationTitle(detail?.session.title ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
@@ -101,18 +105,17 @@ struct SessionDetailView: View {
         let busy = detail?.session.busy ?? false
         let placeholder =
             if canSteer {
-                "Steer live agent…"
+                "Steer running agent…"
             } else if busy {
-                "Queue follow-up…"
+                "Queue follow-up prompt…"
             } else {
-                "Send follow-up…"
+                "Ask a follow-up…"
             }
         return HStack(alignment: .bottom, spacing: 10) {
             TextField(placeholder, text: $draft, axis: .vertical)
                 .lineLimit(1...4)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .font(.body)
+                .padding(.vertical, 4)
 
             Button {
                 let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -120,14 +123,29 @@ struct SessionDetailView: View {
                 draft = ""
                 Task { await store.sendFollowUp(sessionID: sessionID, prompt: text) }
             } label: {
-                Image(systemName: canSteer ? "bolt.circle.fill" : "arrow.up.circle.fill")
-                    .font(.system(size: 34))
+                Image(systemName: canSteer ? "bolt.fill" : "arrow.up")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(
+                        (draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? Color.secondary.opacity(0.35)
+                            : Color.accentColor),
+                        in: Circle()
+                    )
             }
             .disabled(store.busyAction || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityLabel("Send message")
+            .accessibilityLabel("Send prompt")
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
+        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(.secondary.opacity(0.24), lineWidth: 1)
+        )
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
         .background(.bar)
     }
 }
@@ -138,7 +156,7 @@ private struct GoalBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Autonomous Goal · Round \(goal.round)/\(goal.maxRounds)", systemImage: "flag.fill")
-                .font(.subheadline.weight(.semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.purple)
             Text(goal.goal)
                 .font(.subheadline)
@@ -148,70 +166,97 @@ private struct GoalBanner: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(14)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.purple.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
-private struct LiveJobSection: View {
+private struct LiveAgentTurnView: View {
     let job: JobDetail
     let recentEvents: [StreamEvent]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Circle().fill(.green).frame(width: 9, height: 9)
-                Text("Running #\(job.id) · \(SlopcordFormat.duration(job.durationSeconds))")
+            HStack(spacing: 6) {
+                Circle().fill(.green).frame(width: 8, height: 8)
+                Text(SlopcordFormat.agentName(job.agent))
                     .font(.subheadline.weight(.semibold))
-                Spacer()
-                Text("\(SlopcordFormat.tokens(job.usage.total)) tok")
+                Text("· \(SlopcordFormat.duration(job.durationSeconds))")
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
-            }
-
-            ProgressView()
-                .progressViewStyle(.linear)
-
-            if let thinking = recentEvents.last(where: { $0.kind == "thinking" })?.text ?? job.thinking.last,
-                !thinking.isEmpty
-            {
-                Text("Thinking: \(String(thinking.prefix(200)))")
-                    .font(.caption)
+                Spacer()
+                Text("\(SlopcordFormat.tokens(job.usage.total)) tok")
+                    .font(.caption2.monospaced())
                     .foregroundStyle(.secondary)
             }
 
-            if !job.tools.isEmpty {
-                DisclosureGroup("Tools (\(job.tools.count))") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(job.tools.suffix(6)) { tool in
-                            HStack {
-                                Text("\(tool.name) \(tool.summary)")
-                                    .font(.caption.monospaced())
-                                    .lineLimit(1)
-                                Spacer()
-                                BadgePill(text: tool.status, tint: .accentColor)
-                            }
+            let thinking = recentEvents.last(where: { $0.kind == "thinking" })?.text ?? job.thinking.last
+            if (thinking != nil && !thinking!.isEmpty) || !job.tools.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let thinking, !thinking.isEmpty {
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("THOUGHT")
+                                .font(.caption2.monospaced().weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                            Text(String(thinking.prefix(200)))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.secondary.opacity(0.06))
+
+                        if !job.tools.isEmpty {
+                            Divider()
                         }
                     }
-                    .padding(.top, 4)
+
+                    ForEach(Array(job.tools.suffix(6).enumerated()), id: \.element.id) { idx, tool in
+                        let isDone = tool.status.lowercased() == "done" || tool.status.lowercased() == "returned"
+                        HStack(spacing: 8) {
+                            Image(systemName: isDone ? "checkmark" : "circle.fill")
+                                .font(.system(size: isDone ? 10 : 7, weight: .bold))
+                                .foregroundStyle(isDone ? Color.green : Color.accentColor)
+                                .frame(width: 12)
+                            Text(tool.name)
+                                .font(.caption.monospaced().weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(tool.summary)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            Spacer()
+                            Text(tool.status)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+
+                        if idx < min(job.tools.count, 6) - 1 {
+                            Divider()
+                                .padding(.leading, 32)
+                        }
+                    }
                 }
-                .font(.caption.weight(.semibold))
+                .background(.secondary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(.secondary.opacity(0.18), lineWidth: 1)
+                )
             }
 
             if let liveText = recentEvents.last(where: { $0.kind == "text" || $0.kind == "message" })?.text
                 ?? job.texts.last,
                 !liveText.isEmpty
             {
-                Text(liveText)
-                    .font(.subheadline)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                MarkdownBodyText(liveText)
+                    .padding(.top, 2)
             }
         }
-        .padding(14)
-        .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -221,9 +266,10 @@ private struct QueueSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Queued (\(items.count))")
-                .font(.subheadline.weight(.semibold))
+                .font(.caption.monospaced().weight(.semibold))
+                .foregroundStyle(.orange)
             ForEach(items) { item in
-                Text("• \(item.prompt)")
+                Text("› \(item.prompt)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -231,55 +277,91 @@ private struct QueueSection: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
-private struct ExchangeView: View {
+private struct AgentTurnView: View {
     let exchange: Exchange
+    let showDivider: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Spacer(minLength: 36)
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(exchange.user ?? "You")
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.8))
-                    Text(exchange.prompt)
-                        .font(.body)
-                        .foregroundStyle(.white)
-                }
-                .padding(12)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                Text(">")
+                    .font(.subheadline.monospaced().weight(.bold))
+                    .foregroundStyle(Color.accentColor)
+                Text(exchange.prompt)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(.secondary.opacity(0.14), lineWidth: 1)
+            )
 
             if !exchange.answer.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                            .font(.caption2)
+                            .foregroundStyle(Color.accentColor)
                         Text(SlopcordFormat.agentName(exchange.agent))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
-                        Spacer()
-                        Text(SlopcordFormat.relativeTime(exchange.at))
-                            .font(.caption2)
                             .foregroundStyle(.secondary)
+                        Text("· \(SlopcordFormat.relativeTime(exchange.at))")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.tertiary)
+                        Spacer()
+                        Button {
+                            UIPasteboard.general.string = exchange.answer
+                        } label: {
+                            Image(systemName: "doc.on.doc")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Copy response")
                     }
-                    Text(exchange.answer)
-                        .font(.body)
-                        .textSelection(.enabled)
+
+                    MarkdownBodyText(exchange.answer)
                 }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .contextMenu {
-                    Button {
-                        UIPasteboard.general.string = exchange.answer
-                    } label: {
-                        Label("Copy Answer", systemImage: "doc.on.doc")
-                    }
-                }
+                .padding(.horizontal, 2)
             }
+
+            if showDivider {
+                Divider()
+                    .padding(.top, 4)
+            }
+        }
+    }
+}
+
+private struct MarkdownBodyText: View {
+    let raw: String
+
+    init(_ raw: String) {
+        self.raw = raw
+    }
+
+    var body: some View {
+        if let parsed = try? AttributedString(
+            markdown: raw,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        ) {
+            Text(parsed)
+                .font(.body)
+                .lineSpacing(3)
+                .textSelection(.enabled)
+        } else {
+            Text(raw)
+                .font(.body)
+                .lineSpacing(3)
+                .textSelection(.enabled)
         }
     }
 }

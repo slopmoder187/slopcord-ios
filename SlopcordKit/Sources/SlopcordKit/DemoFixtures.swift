@@ -196,19 +196,11 @@
                 Exchange(
                     agent: "agy",
                     user: "slop",
-                    prompt: "Wire Discord OAuth2 PKCE and live guild membership checks into the web portal",
+                    prompt: "Wire Discord OAuth2 PKCE and live guild checks into the web portal",
                     answer:
-                        "Implemented `/api/v1/auth/web/start` and `/callback` with `__Host-` HttpOnly session cookies, CSRF tokens, and live Discord guild + `allowedUsers` verification on every authenticated request.",
+                        "Implemented `/api/v1/auth/web/start` and `/callback` with `__Host-` HttpOnly session cookies, CSRF tokens, and live guild + `allowedUsers` verification.",
                     at: nowMs - 420_000
-                ),
-                Exchange(
-                    agent: "agy",
-                    user: "slop",
-                    prompt: "Verify Leptos 0.8 CSRF middleware and SSE reconnects",
-                    answer:
-                        "Added exponential backoff on `/api/v1/events` and unit tests covering missing/mismatched `X-CSRF-Token` headers.",
-                    at: nowMs - 95_000
-                ),
+                )
             ]
 
             let activeDetail = SessionDetail(

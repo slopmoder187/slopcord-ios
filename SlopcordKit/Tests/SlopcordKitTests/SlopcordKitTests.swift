@@ -131,7 +131,7 @@ final class SlopcordKitTests: XCTestCase {
             let demo = DemoFixtures.make(nowMs: nowMs)
             XCTAssertEqual(demo.sessions.count, 4)
             XCTAssertEqual(SlopcordFormat.relativeTime(demo.sessions[0].updatedAt, nowMs: nowMs), "just now")
-            XCTAssertEqual(demo.activeDetail.history.count, 2)
+            XCTAssertEqual(demo.activeDetail.history.count, 1)
             XCTAssertNotNil(demo.status.system)
             XCTAssertEqual(demo.stats.daily.count, 14)
             XCTAssertEqual(demo.tasks.count, 2)
