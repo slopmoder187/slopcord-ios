@@ -113,6 +113,13 @@ struct SessionsView: View {
                 }
                 .environment(store)
             }
+            #if DEBUG
+                .onAppear {
+                    if store.isDemoMode, let id = store.demoOpenSessionID, navigationPath.isEmpty {
+                        navigationPath = [id]
+                    }
+                }
+            #endif
         }
     }
 }

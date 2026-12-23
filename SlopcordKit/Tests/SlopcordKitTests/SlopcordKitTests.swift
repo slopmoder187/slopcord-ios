@@ -124,4 +124,17 @@ final class SlopcordKitTests: XCTestCase {
         XCTAssertEqual(res.transcript, "deploy slopcord")
         XCTAssertTrue(res.sttAvailable)
     }
+
+    #if DEBUG
+        func testDemoFixturesPopulateValidInterfaceData() {
+            let nowMs: Int64 = 1_797_000_000_000
+            let demo = DemoFixtures.make(nowMs: nowMs)
+            XCTAssertEqual(demo.sessions.count, 4)
+            XCTAssertEqual(SlopcordFormat.relativeTime(demo.sessions[0].updatedAt, nowMs: nowMs), "just now")
+            XCTAssertEqual(demo.activeDetail.history.count, 2)
+            XCTAssertNotNil(demo.status.system)
+            XCTAssertEqual(demo.stats.daily.count, 14)
+            XCTAssertEqual(demo.tasks.count, 2)
+        }
+    #endif
 }

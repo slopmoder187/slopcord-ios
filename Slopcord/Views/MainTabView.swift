@@ -4,22 +4,30 @@ import SwiftUI
 struct MainTabView: View {
     @Environment(AppStore.self) private var store
     @State private var showSettings = false
+    @State private var selectedTab = 0
 
     var body: some View {
-        TabView {
-            Tab("Sessions", systemImage: "bubble.left.and.text.bubble.right") {
+        TabView(selection: $selectedTab) {
+            Tab("Sessions", systemImage: "bubble.left.and.text.bubble.right", value: 0) {
                 SessionsView(showSettings: $showSettings)
             }
-            Tab("Fleet", systemImage: "cpu") {
+            Tab("Fleet", systemImage: "cpu", value: 1) {
                 FleetView(showSettings: $showSettings)
             }
-            Tab("Stats", systemImage: "chart.bar.xaxis") {
+            Tab("Stats", systemImage: "chart.bar.xaxis", value: 2) {
                 StatsView(showSettings: $showSettings)
             }
-            Tab("Tasks", systemImage: "clock.badge.checkmark") {
+            Tab("Tasks", systemImage: "clock.badge.checkmark", value: 3) {
                 TasksView(showSettings: $showSettings)
             }
         }
+        #if DEBUG
+            .onAppear {
+                if store.isDemoMode {
+                    selectedTab = store.demoInitialTab
+                }
+            }
+        #endif
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .environment(store)

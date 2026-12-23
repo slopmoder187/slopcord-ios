@@ -25,6 +25,11 @@ final class AppStore {
     var tasks: [ScheduledTask] = []
     var bannerMessage: String?
     var busyAction = false
+    #if DEBUG
+        var isDemoMode = false
+        var demoInitialTab = 0
+        var demoOpenSessionID: String?
+    #endif
 
     private let keychain = KeychainStore()
     private let watchBridge: WatchSessionBridge
@@ -63,6 +68,11 @@ final class AppStore {
     }
 
     func restoreSession() async {
+        #if DEBUG
+            if applyDemoModeIfRequested() {
+                return
+            }
+        #endif
         guard let saved = keychain.load() else {
             initializing = false
             signedIn = false
@@ -193,6 +203,9 @@ final class AppStore {
     }
 
     func refreshSessions() async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         do {
             sessions = try await api.listSessions()
         } catch {
@@ -201,6 +214,9 @@ final class AppStore {
     }
 
     func refreshFleet() async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         do {
             async let st = api.getStatus()
             async let ag = api.listAgents()
@@ -212,6 +228,9 @@ final class AppStore {
     }
 
     func refreshProjects() async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         do {
             projects = try await api.listProjects()
         } catch {
@@ -221,6 +240,9 @@ final class AppStore {
 
     func refreshStats(days: Int?) async {
         statsDays = days
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         do {
             stats = try await api.getStats(days: days)
         } catch {
@@ -229,6 +251,9 @@ final class AppStore {
     }
 
     func refreshTasks() async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         do {
             tasks = try await api.listTasks()
         } catch {
@@ -237,6 +262,9 @@ final class AppStore {
     }
 
     func loadSessionDetail(id: String) async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         do {
             activeDetail = try await api.getSession(id: id)
         } catch {
@@ -245,6 +273,9 @@ final class AppStore {
     }
 
     func startEventStream(sessionID: String) {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         stopEventStream()
         liveEvents = []
         sseTask = Task { [weak self] in
@@ -420,6 +451,48 @@ final class AppStore {
             handleError(error)
         }
     }
+
+    #if DEBUG
+        private func applyDemoModeIfRequested() -> Bool {
+            let args = ProcessInfo.processInfo.arguments
+            guard let idx = args.firstIndex(of: "--demo-screen"), idx + 1 < args.count else {
+                return false
+            }
+            let screen = args[idx + 1].lowercased()
+            let demo = DemoFixtures.make()
+            isDemoMode = true
+            user = demo.user
+            prefs = demo.prefs
+            sessions = demo.sessions
+            activeDetail = demo.activeDetail
+            liveEvents = demo.liveEvents
+            status = demo.status
+            agents = demo.agents
+            projects = demo.projects
+            stats = demo.stats
+            tasks = demo.tasks
+            switch screen {
+            case "detail", "chat":
+                demoInitialTab = 0
+                demoOpenSessionID = demo.activeDetail.session.id
+            case "fleet":
+                demoInitialTab = 1
+                demoOpenSessionID = nil
+            case "stats":
+                demoInitialTab = 2
+                demoOpenSessionID = nil
+            case "tasks":
+                demoInitialTab = 3
+                demoOpenSessionID = nil
+            default:
+                demoInitialTab = 0
+                demoOpenSessionID = nil
+            }
+            signedIn = true
+            initializing = false
+            return true
+        }
+    #endif
 
     private func handleError(_ error: Error) {
         if let apiErr = error as? SlopcordAPIError, apiErr.isUnauthorized {

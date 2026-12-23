@@ -17,6 +17,10 @@ final class WatchStore {
     var busy = false
     var lastTranscript: String?
     var statusMessage: String?
+    #if DEBUG
+        var isDemoMode = false
+        var demoInitialTab = 0
+    #endif
 
     let recorder = VoiceRecorder()
 
@@ -32,6 +36,11 @@ final class WatchStore {
     }
 
     func bootstrap() async {
+        #if DEBUG
+            if applyDemoModeIfRequested() {
+                return
+            }
+        #endif
         if let saved = keychain.load() {
             applyCredentials(saved)
         }
@@ -112,6 +121,9 @@ final class WatchStore {
     }
 
     func refreshAll() async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         guard signedIn else { return }
         do {
             async let sess = api.listSessions(limit: 20)
@@ -124,6 +136,9 @@ final class WatchStore {
     }
 
     func loadSession(id: String) async {
+        #if DEBUG
+            if isDemoMode { return }
+        #endif
         guard signedIn else { return }
         do {
             activeDetail = try await api.getSession(id: id)
@@ -228,6 +243,33 @@ final class WatchStore {
             handleError(error)
         }
     }
+
+    #if DEBUG
+        private func applyDemoModeIfRequested() -> Bool {
+            let args = ProcessInfo.processInfo.arguments
+            guard let idx = args.firstIndex(of: "--demo-screen"), idx + 1 < args.count else {
+                return false
+            }
+            let screen = args[idx + 1].lowercased()
+            let demo = DemoFixtures.make()
+            isDemoMode = true
+            user = demo.user
+            sessions = demo.sessions
+            activeDetail = demo.activeDetail
+            status = demo.status
+            lastTranscript = "Check Hydra CI status and summarize failures"
+            switch screen {
+            case "sessions":
+                demoInitialTab = 1
+            case "fleet":
+                demoInitialTab = 2
+            default:
+                demoInitialTab = 0
+            }
+            signedIn = true
+            return true
+        }
+    #endif
 
     private func handleError(_ error: Error) {
         if let apiErr = error as? SlopcordAPIError, apiErr.isUnauthorized {

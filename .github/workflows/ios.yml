@@ -56,8 +56,11 @@ jobs:
           -derivedDataPath build/watch-sim
           CODE_SIGNING_ALLOWED=NO
 
-      - name: Build and smoke-launch iOS app in Simulator
+      - name: Build and capture iOS & watchOS Simulator screenshots
         run: |
+          set -euo pipefail
+          mkdir -p build/screenshots
+
           udid=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           runtimes = json.load(sys.stdin)["devices"]
@@ -76,13 +79,53 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           app_path="build/ios-sim/Build/Products/Debug-iphonesimulator/Slopcord.app"
           xcrun simctl install "$udid" "$app_path"
+
           xcrun simctl launch "$udid" net.freifick.slopcord
           sleep 4
-          mkdir -p build/screenshots
           xcrun simctl io "$udid" screenshot build/screenshots/ios-signin.png
-          ls -lh build/screenshots/ios-signin.png
 
-      - name: Upload Simulator screenshot
+          for screen in sessions detail fleet stats; do
+            xcrun simctl terminate "$udid" net.freifick.slopcord || true
+            sleep 1
+            xcrun simctl launch "$udid" net.freifick.slopcord --demo-screen "$screen"
+            sleep 3
+            out="ios-${screen}.png"
+            if [ "$screen" = "detail" ]; then out="ios-chat.png"; fi
+            xcrun simctl io "$udid" screenshot "build/screenshots/$out"
+          done
+          xcrun simctl shutdown "$udid" || true
+
+          watch_udid=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          watch = sorted((r for r in runtimes if "watchOS" in r), key=lambda r: [int(p) for p in r.split("watchOS-")[1].split("-")])
+          if not watch:
+              sys.exit(0)
+          devs = [d for d in runtimes[watch[-1]] if d["name"].startswith("Apple Watch")]
+          ultra = [d for d in devs if "Ultra" in d["name"] or "46mm" in d["name"] or "45mm" in d["name"]]
+          chosen = (ultra or devs)
+          if chosen:
+              print(chosen[-1]["udid"])')
+          if [ -n "$watch_udid" ]; then
+            echo "Using watchOS simulator: $watch_udid"
+            xcrun simctl bootstatus "$watch_udid" -b
+            watch_app="build/watch-sim/Build/Products/Debug-watchsimulator/SlopcordWatch.app"
+            xcrun simctl install "$watch_udid" "$watch_app"
+            for wscreen in voice sessions fleet; do
+              xcrun simctl terminate "$watch_udid" net.freifick.slopcord.watchkitapp || true
+              sleep 1
+              xcrun simctl launch "$watch_udid" net.freifick.slopcord.watchkitapp --demo-screen "$wscreen"
+              sleep 3
+              xcrun simctl io "$watch_udid" screenshot "build/screenshots/watch-${wscreen}.png"
+            done
+            xcrun simctl shutdown "$watch_udid" || true
+          else
+            echo "No watchOS simulator found"
+          fi
+
+          ls -lh build/screenshots
+
+      - name: Upload Simulator screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:

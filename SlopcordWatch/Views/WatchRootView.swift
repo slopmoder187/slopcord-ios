@@ -3,23 +3,34 @@ import SwiftUI
 
 struct WatchRootView: View {
     @Environment(WatchStore.self) private var store
+    @State private var selectedTab = 0
 
     var body: some View {
         if !store.signedIn {
             WatchSignInPlaceholder()
         } else {
-            TabView {
+            TabView(selection: $selectedTab) {
                 NavigationStack {
                     WatchVoiceHomeView()
                 }
+                .tag(0)
                 NavigationStack {
                     WatchSessionsView()
                 }
+                .tag(1)
                 NavigationStack {
                     WatchFleetView()
                 }
+                .tag(2)
             }
             .tabViewStyle(.verticalPage)
+            #if DEBUG
+                .onAppear {
+                    if store.isDemoMode {
+                        selectedTab = store.demoInitialTab
+                    }
+                }
+            #endif
         }
     }
 }
