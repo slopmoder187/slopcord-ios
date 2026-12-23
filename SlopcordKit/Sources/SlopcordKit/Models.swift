@@ -48,6 +48,21 @@ public struct AuthTokenResponse: Codable, Sendable, Equatable {
     public let user: DiscordUser
 }
 
+public struct DmLoginStartResponse: Codable, Sendable, Equatable {
+    public let requestId: String
+    public let pollSecret: String
+    public let code: String
+    public let expiresAt: Int64
+}
+
+public struct DmLoginPollResponse: Codable, Sendable, Equatable {
+    public let status: String
+    public let accessToken: String?
+    public let tokenType: String?
+    public let expiresAt: Int64?
+    public let user: DiscordUser?
+}
+
 public struct UserPrefs: Codable, Sendable, Equatable {
     public var agent: String?
     public var models: [String: String?]?

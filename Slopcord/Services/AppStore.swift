@@ -9,6 +9,8 @@ final class AppStore {
     var initializing = true
     var signedIn = false
     var signingIn = false
+    var discordUsername = ""
+    var dmChallengeCode: String?
     var serverURL: String
     var authConfig: AuthConfig?
     var authError: String?
@@ -37,6 +39,7 @@ final class AppStore {
     private var tokenBox = TokenBox()
     private var api: SlopcordAPI
     private var pendingLogin: PendingLogin?
+    private var dmPollTask: Task<Void, Never>?
     private var sseTask: Task<Void, Never>?
 
     init() {
@@ -102,6 +105,85 @@ final class AppStore {
             initializing = false
             bannerMessage = "Server unreachable: \(error.localizedDescription)"
         }
+    }
+
+    func startDmSignIn() async {
+        let trimmed = discordUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            authError = "Enter your Discord username."
+            return
+        }
+        configureServer(serverURL)
+        cancelDmSignIn()
+        signingIn = true
+        authError = nil
+        let device = UIDevice.current.name
+        do {
+            let started = try await api.dmLoginStart(username: trimmed, deviceName: device)
+            dmChallengeCode = started.code
+            signingIn = false
+            dmPollTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(2))
+                    if Task.isCancelled { break }
+                    guard let self else { return }
+                    do {
+                        let poll = try await self.api.dmLoginPoll(
+                            requestId: started.requestId,
+                            pollSecret: started.pollSecret,
+                            deviceName: device
+                        )
+                        switch poll.status {
+                        case "approved":
+                            guard let token = poll.accessToken, let exp = poll.expiresAt, let u = poll.user else {
+                                self.dmChallengeCode = nil
+                                self.authError = "Sign-in response incomplete."
+                                return
+                            }
+                            self.dmChallengeCode = nil
+                            self.tokenBox.current = token
+                            let creds = SavedCredentials(
+                                serverURL: self.serverURL,
+                                accessToken: token,
+                                expiresAt: exp,
+                                user: u
+                            )
+                            self.keychain.save(creds)
+                            self.watchBridge.syncCredentials(creds)
+                            self.user = u
+                            self.signedIn = true
+                            self.authError = nil
+                            await self.refreshAll()
+                            return
+                        case "denied":
+                            self.dmChallengeCode = nil
+                            self.authError = "Sign-in denied in Discord."
+                            return
+                        case "expired":
+                            self.dmChallengeCode = nil
+                            self.authError = "Sign-in request expired. Try again."
+                            return
+                        default:
+                            continue
+                        }
+                    } catch {
+                        self.dmChallengeCode = nil
+                        self.authError = error.localizedDescription
+                        return
+                    }
+                }
+            }
+        } catch {
+            signingIn = false
+            dmChallengeCode = nil
+            authError = error.localizedDescription
+        }
+    }
+
+    func cancelDmSignIn() {
+        dmPollTask?.cancel()
+        dmPollTask = nil
+        dmChallengeCode = nil
     }
 
     func signInWithDiscord() async {

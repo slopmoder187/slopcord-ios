@@ -51,6 +51,7 @@ struct SessionDetailView: View {
         }
         .navigationTitle(detail?.session.title ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let session = detail?.session {

@@ -93,6 +93,45 @@ public final class SlopcordAPI: Sendable {
         )
     }
 
+    private struct DmStartPayload: Encodable {
+        let username: String
+        let deviceName: String
+    }
+
+    public func dmLoginStart(username: String, deviceName: String) async throws -> DmLoginStartResponse {
+        try await request(
+            "POST",
+            path: "/api/v1/auth/discord/dm-start",
+            body: DmStartPayload(username: username, deviceName: deviceName),
+            authenticated: false
+        )
+    }
+
+    private struct DmPollPayload: Encodable {
+        let requestId: String
+        let pollSecret: String
+        let flow: String
+        let deviceName: String
+    }
+
+    public func dmLoginPoll(
+        requestId: String,
+        pollSecret: String,
+        deviceName: String
+    ) async throws -> DmLoginPollResponse {
+        try await request(
+            "POST",
+            path: "/api/v1/auth/discord/dm-poll",
+            body: DmPollPayload(
+                requestId: requestId,
+                pollSecret: pollSecret,
+                flow: "native",
+                deviceName: deviceName
+            ),
+            authenticated: false
+        )
+    }
+
     public func getMe() async throws -> AuthMeResponse {
         try await request("GET", path: "/api/v1/auth/me")
     }
